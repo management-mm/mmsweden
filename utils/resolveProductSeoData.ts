@@ -133,8 +133,13 @@ export function resolveProductSeoData(
 
   const actualProductSlug = extractStringSlug(product.slug);
 
+  const isCorrectProduct = actualProductSlug === routeSlug;
+
   const hasCanonicalPath = Boolean(
-    actualCategorySlug && actualSubcategorySlug && actualProductSlug
+    actualCategorySlug &&
+    actualSubcategorySlug &&
+    actualProductSlug &&
+    isCorrectProduct
   );
 
   const categorySlug = actualCategorySlug ?? routeCategorySlug;
@@ -163,8 +168,7 @@ export function resolveProductSeoData(
   const shouldRedirect =
     hasCanonicalPath &&
     (routeCategorySlug !== actualCategorySlug ||
-      routeSubcategorySlug !== actualSubcategorySlug ||
-      routeSlug !== actualProductSlug);
+      routeSubcategorySlug !== actualSubcategorySlug);
 
   return {
     categorySlug,

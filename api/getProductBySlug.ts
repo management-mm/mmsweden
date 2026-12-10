@@ -25,20 +25,17 @@ function getApiUrl(): string {
 export async function getProductBySlug(
   slug: string
 ): Promise<ProductWithSeo | null> {
-  const normalizedSlug = slug.trim();
+  const normalizedSlug = slug.trim().toLowerCase();
 
   if (!normalizedSlug || isMongoObjectId(normalizedSlug)) {
     return null;
   }
 
-  const response = await fetch(
-    `${getApiUrl()}/products/by-slug/${encodeURIComponent(normalizedSlug)}`,
-    {
-      next: {
-        revalidate: 300,
-      },
-    }
-  );
+  const url = `${getApiUrl()}/products/by-slug/${encodeURIComponent(normalizedSlug)}`;
+
+  const response = await fetch(url, {
+    cache: 'no-store',
+  });
 
   if (response.status === 404 || response.status === 410) {
     return null;
@@ -46,16 +43,31 @@ export async function getProductBySlug(
 
   if (!response.ok) {
     throw new Error(
-      `Failed to fetch product "${normalizedSlug}": ${response.status} ${response.statusText}`
+      `Failed to fetch product "${normalizedSlug}": ${response.status}`
     );
   }
 
   const data: unknown = await response.json();
 
   if (!isRecord(data)) {
-    throw new Error(
-      `Invalid product response for "${normalizedSlug}": expected an object`
-    );
+    throw new Error('Invalid product response');
+  }
+
+  console.log('[getProductBySlug]', {
+    requestedSlug: normalizedSlug,
+    receivedSlug: data.slug,
+    idNumber: data.idNumber,
+    url,
+    responseUrl: response.url,
+  });
+
+  if (data.slug !== normalizedSlug) {
+    console.error('[PRODUCT SLUG MISMATCH]', {
+      requested: normalizedSlug,
+      received: data.slug,
+    });
+
+    return null;
   }
 
   return data as unknown as ProductWithSeo;

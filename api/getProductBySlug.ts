@@ -25,7 +25,7 @@ function getApiUrl(): string {
 export async function getProductBySlug(
   slug: string
 ): Promise<ProductWithSeo | null> {
-  const normalizedSlug = slug.trim();
+  const normalizedSlug = slug.trim().toLowerCase();
 
   if (!normalizedSlug || isMongoObjectId(normalizedSlug)) {
     return null;
@@ -56,6 +56,10 @@ export async function getProductBySlug(
     throw new Error(
       `Invalid product response for "${normalizedSlug}": expected an object`
     );
+  }
+
+  if (data.slug !== normalizedSlug) {
+    return null;
   }
 
   return data as unknown as ProductWithSeo;

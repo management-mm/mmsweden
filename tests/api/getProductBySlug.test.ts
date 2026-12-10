@@ -86,6 +86,10 @@ describe('getProductBySlug', () => {
     fetchMock.mockResolvedValue(
       createResponse({
         status: 200,
+        body: {
+          ...product,
+          slug: 'industrial mixer/ä',
+        },
       })
     );
 
@@ -114,6 +118,69 @@ describe('getProductBySlug', () => {
     await expect(getProductBySlug('hobart-h600-mixer')).resolves.toEqual(
       product
     );
+  });
+
+  it('returns null when the returned product slug does not match the requested slug', async () => {
+    fetchMock.mockResolvedValue(
+      createResponse({
+        status: 200,
+        body: product,
+      })
+    );
+
+    await expect(
+      getProductBySlug('another-product')
+    ).resolves.toBeNull();
+  });
+
+  it('rejects a partial product slug match', async () => {
+    fetchMock.mockResolvedValue(
+      createResponse({
+        status: 200,
+        body: {
+          ...product,
+          slug: 'nimo-kg-pneumatic-container-lift',
+          idNumber: '658',
+        },
+      })
+    );
+
+    await expect(getProductBySlug('nimo-kg')).resolves.toBeNull();
+  });
+
+  it('returns the correct product for an exact slug match', async () => {
+    const expectedProduct = {
+      ...product,
+      slug: 'nimo-kg',
+      idNumber: '3355',
+    };
+
+    fetchMock.mockResolvedValue(
+      createResponse({
+        status: 200,
+        body: expectedProduct,
+      })
+    );
+
+    await expect(getProductBySlug('nimo-kg')).resolves.toEqual(
+      expectedProduct
+    );
+  });
+
+  it('returns null when the response has no product slug', async () => {
+    fetchMock.mockResolvedValue(
+      createResponse({
+        status: 200,
+        body: {
+          ...product,
+          slug: undefined,
+        },
+      })
+    );
+
+    await expect(
+      getProductBySlug('hobart-h600-mixer')
+    ).resolves.toBeNull();
   });
 
   it.each([404, 410])(

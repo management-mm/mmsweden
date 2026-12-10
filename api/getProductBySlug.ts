@@ -31,11 +31,14 @@ export async function getProductBySlug(
     return null;
   }
 
-  const url = `${getApiUrl()}/products/by-slug/${encodeURIComponent(normalizedSlug)}`;
-
-  const response = await fetch(url, {
-    cache: 'no-store',
-  });
+  const response = await fetch(
+    `${getApiUrl()}/products/by-slug/${encodeURIComponent(normalizedSlug)}`,
+    {
+      next: {
+        revalidate: 300,
+      },
+    }
+  );
 
   if (response.status === 404 || response.status === 410) {
     return null;
@@ -43,30 +46,19 @@ export async function getProductBySlug(
 
   if (!response.ok) {
     throw new Error(
-      `Failed to fetch product "${normalizedSlug}": ${response.status}`
+      `Failed to fetch product "${normalizedSlug}": ${response.status} ${response.statusText}`
     );
   }
 
   const data: unknown = await response.json();
 
   if (!isRecord(data)) {
-    throw new Error('Invalid product response');
+    throw new Error(
+      `Invalid product response for "${normalizedSlug}": expected an object`
+    );
   }
 
-  console.log('[getProductBySlug]', {
-    requestedSlug: normalizedSlug,
-    receivedSlug: data.slug,
-    idNumber: data.idNumber,
-    url,
-    responseUrl: response.url,
-  });
-
   if (data.slug !== normalizedSlug) {
-    console.error('[PRODUCT SLUG MISMATCH]', {
-      requested: normalizedSlug,
-      received: data.slug,
-    });
-
     return null;
   }
 

@@ -40,13 +40,13 @@ const createProduct = (
 });
 
 describe('resolveProductSeoData', () => {
-  it('uses canonical product slugs and requests redirect for an outdated route', () => {
+  it('requests redirect for outdated categories when the product slug matches', () => {
     const result = resolveProductSeoData(
       createProduct(),
       'en',
       'old-category',
       'old-subcategory',
-      'old-product-slug'
+      'hobart-h600-mixer'
     );
 
     expect(result).toMatchObject({
@@ -55,6 +55,86 @@ describe('resolveProductSeoData', () => {
       productSlug: 'hobart-h600-mixer',
       hasCanonicalPath: true,
       shouldRedirect: true,
+    });
+  });
+
+  it('requests redirect when only the category slug is incorrect', () => {
+    const result = resolveProductSeoData(
+      createProduct(),
+      'en',
+      'old-category',
+      'industrial-mixers',
+      'hobart-h600-mixer'
+    );
+
+    expect(result).toMatchObject({
+      hasCanonicalPath: true,
+      shouldRedirect: true,
+    });
+  });
+
+  it('requests redirect when only the subcategory slug is incorrect', () => {
+    const result = resolveProductSeoData(
+      createProduct(),
+      'en',
+      'food-processing-machines',
+      'old-subcategory',
+      'hobart-h600-mixer'
+    );
+
+    expect(result).toMatchObject({
+      hasCanonicalPath: true,
+      shouldRedirect: true,
+    });
+  });
+
+  it('does not redirect when the requested product slug does not match', () => {
+    const result = resolveProductSeoData(
+      createProduct(),
+      'en',
+      'food-processing-machines',
+      'industrial-mixers',
+      'old-product-slug'
+    );
+
+    expect(result).toMatchObject({
+      hasCanonicalPath: false,
+      shouldRedirect: false,
+    });
+  });
+
+  it('does not redirect to another product when slugs partially match', () => {
+    const product = createProduct({
+      slug: 'nimo-kg-pneumatic-container-lift',
+      idNumber: '658',
+    });
+
+    const result = resolveProductSeoData(
+      product,
+      'en',
+      'food-processing-machines',
+      'industrial-mixers',
+      'nimo-kg'
+    );
+
+    expect(result).toMatchObject({
+      hasCanonicalPath: false,
+      shouldRedirect: false,
+    });
+  });
+
+  it('does not redirect to another product even when categories are incorrect', () => {
+    const result = resolveProductSeoData(
+      createProduct(),
+      'en',
+      'old-category',
+      'old-subcategory',
+      'another-product'
+    );
+
+    expect(result).toMatchObject({
+      hasCanonicalPath: false,
+      shouldRedirect: false,
     });
   });
 

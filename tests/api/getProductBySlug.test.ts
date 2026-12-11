@@ -128,9 +128,7 @@ describe('getProductBySlug', () => {
       })
     );
 
-    await expect(
-      getProductBySlug('another-product')
-    ).resolves.toBeNull();
+    await expect(getProductBySlug('another-product')).resolves.toBeNull();
   });
 
   it('rejects a partial product slug match', async () => {
@@ -162,9 +160,7 @@ describe('getProductBySlug', () => {
       })
     );
 
-    await expect(getProductBySlug('nimo-kg')).resolves.toEqual(
-      expectedProduct
-    );
+    await expect(getProductBySlug('nimo-kg')).resolves.toEqual(expectedProduct);
   });
 
   it('returns null when the response has no product slug', async () => {
@@ -178,9 +174,7 @@ describe('getProductBySlug', () => {
       })
     );
 
-    await expect(
-      getProductBySlug('hobart-h600-mixer')
-    ).resolves.toBeNull();
+    await expect(getProductBySlug('hobart-h600-mixer')).resolves.toBeNull();
   });
 
   it.each([404, 410])(

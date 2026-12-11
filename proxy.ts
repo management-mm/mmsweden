@@ -13,19 +13,41 @@ const intlMiddleware = createMiddleware({
   alternateLinks: false,
 });
 
+function isProductDetailsPath(pathname: string): boolean {
+  const segments = pathname.split('/').filter(Boolean);
+
+  const hasLocale = SUPPORTED_LOCALES.some(locale => locale === segments[0]);
+
+  const routeSegments = hasLocale ? segments.slice(1) : segments;
+
+  return routeSegments.length === 4 && routeSegments[0] === 'all-products';
+}
+
 export default function proxy(request: NextRequest) {
-  // On managed hosting, the public host may be carried in x-forwarded-host.
-  // Only the exact apex domain is canonicalized (never a staging hostname).
+  const url = new URL(request.url);
+
   const hostname =
     request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
     request.nextUrl.hostname;
 
-  const target = getSeoRedirectTarget(new URL(request.url), hostname);
+  const isNavigation = request.method === 'GET' || request.method === 'HEAD';
 
-  // Apply 301s BEFORE next-intl's default temporary locale redirects.
-  // Only navigations qualify: a 301 can turn a form POST into a GET.
-  if (target && (request.method === 'GET' || request.method === 'HEAD')) {
-    return NextResponse.redirect(target, 301);
+  // Modern product pages must not be handled by legacy redirects.
+  if (isProductDetailsPath(url.pathname)) {
+    if (isNavigation && hostname.toLowerCase() === 'mmsweden.se') {
+      url.hostname = 'www.mmsweden.se';
+      return NextResponse.redirect(url, 301);
+    }
+
+    return intlMiddleware(request);
+  }
+
+  if (isNavigation) {
+    const target = getSeoRedirectTarget(url, hostname);
+
+    if (target) {
+      return NextResponse.redirect(target, 301);
+    }
   }
 
   return intlMiddleware(request);
@@ -34,13 +56,10 @@ export default function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     '/((?!api|trpc|_next|_vercel|.*\\..*).*)',
-    // Dot-containing historical paths are excluded by the general matcher.
     '/engelska.html',
     '/nyinkommit.html',
     '/begagnade-maskiner1.html',
     '/index.html',
-    // `.*\..*` in the general matcher excludes ALL dot-containing URLs.
-    // These specific matchers include old `.html` documents and their children.
     '/index.html/:path*',
     '/engelska.html/:path*',
     '/begagnade-maskiner1.html/:path*',
